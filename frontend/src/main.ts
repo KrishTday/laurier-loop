@@ -5,6 +5,11 @@ import { initChat } from "./chat.js";
 
 const now = new Date();
 
+const CATEGORY_KEY = "ll-category";
+const savedCategory = (() => {
+  try { return localStorage.getItem(CATEGORY_KEY) || "All"; } catch { return "All"; }
+})();
+
 const state: {
   events: CampusEvent[];
   category: string;
@@ -16,7 +21,7 @@ const state: {
   calMonth: number;
 } = {
   events: [],
-  category: "All",
+  category: savedCategory,
   search: "",
   trackedOnly: false,
   organizerMode: false,
@@ -75,6 +80,14 @@ function init(): void {
 
   const allTab = els.categoryTabs.querySelector<HTMLButtonElement>('[data-category="All"]');
   allTab?.addEventListener("click", () => selectCategory("All"));
+
+  // Sync saved category selection
+  els.category.value = state.category;
+  els.categoryTabs.querySelectorAll<HTMLButtonElement>(".cat-tab").forEach((t) => {
+    const active = t.dataset.category === state.category;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-pressed", String(active));
+  });
 
   els.search.addEventListener("input", debounce(() => {
     state.search = els.search.value.trim();
@@ -170,8 +183,11 @@ function init(): void {
 function selectCategory(cat: string): void {
   state.category = cat;
   els.category.value = cat;
+  try { localStorage.setItem(CATEGORY_KEY, cat); } catch {}
   els.categoryTabs.querySelectorAll<HTMLButtonElement>(".cat-tab").forEach((t) => {
-    t.classList.toggle("active", t.dataset.category === cat);
+    const active = t.dataset.category === cat;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-pressed", String(active));
   });
   refresh();
 }
