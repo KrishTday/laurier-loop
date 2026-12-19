@@ -148,6 +148,12 @@ function init(): void {
     els.addPanel.classList.add("hidden");
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.addPanel.classList.contains("hidden")) {
+      els.addPanel.classList.add("hidden");
+    }
+  });
+
   els.addForm.addEventListener("submit", onCreateEvent);
 
   initChat(onChatFocusEvent);

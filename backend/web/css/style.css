@@ -85,14 +85,6 @@ button {
   flex-shrink: 0;
 }
 
-.brand-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--gold);
-  display: inline-block;
-}
-
 .brand h1 {
   margin: 0;
   font-size: 16px;
@@ -338,20 +330,6 @@ button {
   color: var(--purple);
 }
 
-.event-date-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-
-.event-date-box.accent-purple .event-date-dot {
-  background: var(--purple);
-}
-
 .event-main {
   min-width: 0;
   display: flex;
@@ -422,13 +400,6 @@ button {
   background: rgba(237, 237, 236, 0.1);
   border-color: rgba(237, 237, 236, 0.28);
   color: var(--text);
-}
-
-.rsvp-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--gold);
 }
 
 .delete-btn {
