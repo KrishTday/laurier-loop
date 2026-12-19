@@ -3,92 +3,157 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LaurierLoop</title>
+  <title>Laurier Loop</title>
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
+  <div class="app-shell">
+    <header class="site-header">
       <div class="brand">
-        <span class="brand-mark">LL</span>
-        <div>
-          <h1>LaurierLoop</h1>
-          <p class="tagline">Stay in the loop. Get involved.</p>
-        </div>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Laurier Loop</h1>
       </div>
-      <button id="organizer-toggle" type="button" class="ghost-btn">Organizer mode</button>
-    </div>
-  </header>
 
-  <main class="container">
-    <section class="controls">
-      <input id="search-input" type="search" placeholder="Search events, locations, clubs..." aria-label="Search events" />
-      <select id="category-select" aria-label="Filter by category">
-        <option value="All">All categories</option>
-      </select>
-      <label class="checkbox-label">
-        <input id="tracked-only" type="checkbox" />
-        My tracked events
-      </label>
-      <button id="add-event-toggle" type="button" class="primary-btn">+ Add event</button>
-    </section>
+      <nav class="top-nav" aria-label="Views">
+        <button id="nav-events" type="button" class="nav-link active">Events</button>
+        <button id="nav-calendar" type="button" class="nav-link">Calendar</button>
+        <button id="nav-rsvps" type="button" class="nav-link">My RSVPs</button>
+      </nav>
 
-    <div id="status-message" class="status-message hidden"></div>
+      <div class="header-right">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
+          </svg>
+          <input id="search-input" type="search" placeholder="Search events..." aria-label="Search events" />
+        </div>
+        <button id="organizer-toggle" type="button" class="ghost-btn">Organizer</button>
+      </div>
+    </header>
 
-    <section id="add-event-panel" class="add-event-panel hidden">
-      <h2>Add a new event</h2>
-      <form id="add-event-form">
-        <div class="form-grid">
-          <label>Title
-            <input name="title" required maxlength="120" />
-          </label>
-          <label>Category
-            <select name="category" required>
-              <option value="Orientation">Orientation</option>
-              <option value="Academic">Academic</option>
-              <option value="Career">Career</option>
-              <option value="Clubs">Clubs</option>
-              <option value="Sports">Sports</option>
-              <option value="Social">Social</option>
+    <main class="workspace">
+      <div class="main-column">
+        <div id="status-message" class="status-message hidden"></div>
+
+        <section id="add-event-panel" class="add-event-panel hidden">
+          <div class="panel-head">
+            <span class="eyebrow">NEW EVENT</span>
+            <button id="add-event-cancel" type="button" class="text-btn">Close</button>
+          </div>
+          <form id="add-event-form">
+            <div class="form-grid">
+              <label>Title
+                <input name="title" required maxlength="120" />
+              </label>
+              <label>Category
+                <select name="category" required>
+                  <option value="Orientation">Orientation</option>
+                  <option value="Academic">Academic</option>
+                  <option value="Career">Career</option>
+                  <option value="Clubs">Clubs</option>
+                  <option value="Sports">Sports</option>
+                  <option value="Social">Social</option>
+                </select>
+              </label>
+              <label>Location
+                <input name="location" required maxlength="120" />
+              </label>
+              <label>Organizer
+                <input name="organizer" required maxlength="120" />
+              </label>
+              <label>Starts
+                <input name="eventStart" type="datetime-local" required />
+              </label>
+              <label>Ends
+                <input name="eventEnd" type="datetime-local" />
+              </label>
+              <label>RSVP deadline
+                <input name="rsvpDeadline" type="datetime-local" />
+              </label>
+            </div>
+            <label class="full-width">Description
+              <textarea name="description" rows="3" maxlength="500"></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Create event</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="events-panel">
+          <div class="events-head">
+            <div class="events-head-left">
+              <span class="eyebrow">UPCOMING EVENTS</span>
+              <span id="event-count-pill" class="count-pill">0 total</span>
+            </div>
+            <div id="category-tabs" class="category-tabs" role="tablist" aria-label="Filter by category">
+              <button type="button" class="cat-tab active" data-category="All">All</button>
+            </div>
+            <!-- Hidden select kept for compatibility -->
+            <select id="category-select" class="sr-only" aria-label="Filter by category">
+              <option value="All">All</option>
             </select>
-          </label>
-          <label>Location
-            <input name="location" required maxlength="120" />
-          </label>
-          <label>Organizer
-            <input name="organizer" required maxlength="120" />
-          </label>
-          <label>Starts
-            <input name="eventStart" type="datetime-local" required />
-          </label>
-          <label>Ends
-            <input name="eventEnd" type="datetime-local" />
-          </label>
-          <label>RSVP deadline
-            <input name="rsvpDeadline" type="datetime-local" />
-          </label>
-        </div>
-        <label class="full-width">Description
-          <textarea name="description" rows="3" maxlength="500"></textarea>
-        </label>
-        <div class="form-actions">
-          <button type="submit" class="primary-btn">Create event</button>
-        </div>
-      </form>
-    </section>
+            <label class="sr-only">
+              <input id="tracked-only" type="checkbox" />
+              My tracked events
+            </label>
+          </div>
 
-    <section id="event-list" class="event-list"></section>
-    <div id="empty-state" class="empty-state hidden">
-      <p>No events match your filters yet. Try clearing the search or category.</p>
-    </div>
-  </main>
+          <section id="event-list" class="event-list"></section>
 
-  <footer class="site-footer">
-    <p>Built for Wilfrid Laurier students &middot; Java + SQLite backend, TypeScript frontend</p>
-  </footer>
+          <div id="empty-state" class="empty-state hidden">
+            <p>No events match your filters yet. Try clearing the search or switching categories.</p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span id="stat-total" class="stat-value">0</span>
+            <span class="stat-label">Events</span>
+          </div>
+          <div class="stat-card">
+            <span id="stat-rsvps" class="stat-value">0</span>
+            <span class="stat-label">RSVPs</span>
+          </div>
+        </div>
+
+        <section class="calendar-card" aria-label="Event calendar">
+          <div class="calendar-head">
+            <span id="calendar-month" class="eyebrow">CALENDAR</span>
+            <div class="calendar-nav">
+              <button id="cal-prev" type="button" class="cal-btn" aria-label="Previous month">‹</button>
+              <button id="cal-next" type="button" class="cal-btn" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays">
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid"></div>
+        </section>
+
+        <section class="sidebar-footer-card">
+          <span class="eyebrow">QUICK ACTIONS</span>
+          <div class="tag-row">
+            <button id="add-event-toggle" type="button" class="tag-btn">+ Add event</button>
+            <button id="clear-day-filter" type="button" class="tag-btn hidden">Clear date</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <span>Built for Wilfrid Laurier students</span>
+      <span>Java · SQLite · TypeScript</span>
+    </footer>
+  </div>
 
   <div id="chat-widget" class="chat-widget">
-    <button id="chat-toggle" type="button" class="chat-toggle">💬 Ask about events</button>
+    <button id="chat-toggle" type="button" class="chat-toggle">Ask about events</button>
     <div id="chat-panel" class="chat-panel hidden">
       <div class="chat-header">Ask about events</div>
       <div id="chat-messages" class="chat-messages">

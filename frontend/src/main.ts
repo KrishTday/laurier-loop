@@ -3,18 +3,26 @@ import { CampusEvent, CATEGORIES, NewEventInput } from "./types.js";
 import { countdown, formatDateTime, isUrgent } from "./time.js";
 import { initChat } from "./chat.js";
 
+const now = new Date();
+
 const state: {
   events: CampusEvent[];
   category: string;
   search: string;
   trackedOnly: boolean;
   organizerMode: boolean;
+  selectedDate: string | null; // YYYY-MM-DD
+  calYear: number;
+  calMonth: number;
 } = {
   events: [],
   category: "All",
   search: "",
   trackedOnly: false,
   organizerMode: false,
+  selectedDate: null,
+  calYear: now.getFullYear(),
+  calMonth: now.getMonth(),
 };
 
 const els = {
@@ -22,13 +30,32 @@ const els = {
   empty: document.getElementById("empty-state") as HTMLDivElement,
   search: document.getElementById("search-input") as HTMLInputElement,
   category: document.getElementById("category-select") as HTMLSelectElement,
+  categoryTabs: document.getElementById("category-tabs") as HTMLDivElement,
   trackedOnly: document.getElementById("tracked-only") as HTMLInputElement,
   organizerToggle: document.getElementById("organizer-toggle") as HTMLButtonElement,
   addForm: document.getElementById("add-event-form") as HTMLFormElement,
   addPanel: document.getElementById("add-event-panel") as HTMLDivElement,
   addToggle: document.getElementById("add-event-toggle") as HTMLButtonElement,
+  addCancel: document.getElementById("add-event-cancel") as HTMLButtonElement | null,
   status: document.getElementById("status-message") as HTMLDivElement,
+  countPill: document.getElementById("event-count-pill") as HTMLSpanElement,
+  statTotal: document.getElementById("stat-total") as HTMLSpanElement,
+  statRsvps: document.getElementById("stat-rsvps") as HTMLSpanElement,
+  calMonth: document.getElementById("calendar-month") as HTMLSpanElement,
+  calGrid: document.getElementById("calendar-grid") as HTMLDivElement,
+  calPrev: document.getElementById("cal-prev") as HTMLButtonElement,
+  calNext: document.getElementById("cal-next") as HTMLButtonElement,
+  clearDay: document.getElementById("clear-day-filter") as HTMLButtonElement,
+  navEvents: document.getElementById("nav-events") as HTMLButtonElement,
+  navCalendar: document.getElementById("nav-calendar") as HTMLButtonElement,
+  navRsvps: document.getElementById("nav-rsvps") as HTMLButtonElement,
 };
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const MONTH_SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 function init(): void {
   for (const cat of CATEGORIES) {
@@ -36,26 +63,79 @@ function init(): void {
     opt.value = cat;
     opt.textContent = cat;
     els.category.appendChild(opt);
+
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "cat-tab";
+    tab.dataset.category = cat;
+    tab.textContent = cat;
+    tab.addEventListener("click", () => selectCategory(cat));
+    els.categoryTabs.appendChild(tab);
   }
+
+  const allTab = els.categoryTabs.querySelector<HTMLButtonElement>('[data-category="All"]');
+  allTab?.addEventListener("click", () => selectCategory("All"));
 
   els.search.addEventListener("input", debounce(() => {
     state.search = els.search.value.trim();
     refresh();
   }, 250));
 
-  els.category.addEventListener("change", () => {
-    state.category = els.category.value;
-    refresh();
-  });
+  els.category.addEventListener("change", () => selectCategory(els.category.value));
 
   els.trackedOnly.addEventListener("change", () => {
     state.trackedOnly = els.trackedOnly.checked;
+    updateNavState();
+    render();
+  });
+
+  els.navEvents.addEventListener("click", () => {
+    state.trackedOnly = false;
+    els.trackedOnly.checked = false;
+    state.selectedDate = null;
+    updateNavState();
+    render();
+  });
+
+  els.navRsvps.addEventListener("click", () => {
+    state.trackedOnly = true;
+    els.trackedOnly.checked = true;
+    state.selectedDate = null;
+    updateNavState();
+    render();
+  });
+
+  els.navCalendar.addEventListener("click", () => {
+    els.calGrid.scrollIntoView({ behavior: "smooth", block: "center" });
+    updateNavState("calendar");
+  });
+
+  els.calPrev.addEventListener("click", () => {
+    state.calMonth -= 1;
+    if (state.calMonth < 0) {
+      state.calMonth = 11;
+      state.calYear -= 1;
+    }
+    renderCalendar();
+  });
+
+  els.calNext.addEventListener("click", () => {
+    state.calMonth += 1;
+    if (state.calMonth > 11) {
+      state.calMonth = 0;
+      state.calYear += 1;
+    }
+    renderCalendar();
+  });
+
+  els.clearDay.addEventListener("click", () => {
+    state.selectedDate = null;
     render();
   });
 
   els.organizerToggle.addEventListener("click", () => {
     state.organizerMode = !state.organizerMode;
-    els.organizerToggle.textContent = state.organizerMode ? "Exit organizer mode" : "Organizer mode";
+    els.organizerToggle.textContent = state.organizerMode ? "Exit organizer" : "Organizer";
     els.organizerToggle.classList.toggle("active", state.organizerMode);
     render();
   });
@@ -64,21 +144,39 @@ function init(): void {
     els.addPanel.classList.toggle("hidden");
   });
 
+  els.addCancel?.addEventListener("click", () => {
+    els.addPanel.classList.add("hidden");
+  });
+
   els.addForm.addEventListener("submit", onCreateEvent);
 
   initChat(onChatFocusEvent);
 
   refresh();
-  window.setInterval(render, 60_000); // keep countdowns fresh
+  window.setInterval(render, 60_000);
 }
 
-// Jumps the existing search/filter state to an event the chatbot cited,
-// reusing the normal browsing pipeline instead of a separate rendering path.
+function selectCategory(cat: string): void {
+  state.category = cat;
+  els.category.value = cat;
+  els.categoryTabs.querySelectorAll<HTMLButtonElement>(".cat-tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.category === cat);
+  });
+  refresh();
+}
+
+function updateNavState(override?: "calendar"): void {
+  els.navEvents.classList.toggle("active", !state.trackedOnly && override !== "calendar");
+  els.navRsvps.classList.toggle("active", state.trackedOnly && override !== "calendar");
+  els.navCalendar.classList.toggle("active", override === "calendar");
+}
+
 function onChatFocusEvent(eventId: number): void {
   const event = state.events.find((e) => e.id === eventId);
   if (!event) return;
   state.search = event.title;
   state.category = "All";
+  state.selectedDate = null;
   els.search.value = event.title;
   els.category.value = "All";
   refresh();
@@ -97,45 +195,71 @@ async function refresh(): Promise<void> {
 }
 
 function render(): void {
-  const visible = state.trackedOnly ? state.events.filter((e) => e.trackedByMe) : state.events;
+  const totalCount = state.events.length;
+  const rsvpCount = state.events.filter((e) => e.trackedByMe).length;
+  els.statTotal.textContent = String(totalCount);
+  els.statRsvps.textContent = String(rsvpCount);
+
+  let visible = state.trackedOnly ? state.events.filter((e) => e.trackedByMe) : state.events;
+  if (state.selectedDate) {
+    visible = visible.filter((e) => toDateKey(e.eventStart) === state.selectedDate);
+  }
+
+  els.countPill.textContent = `${visible.length} total`;
+  els.clearDay.classList.toggle("hidden", !state.selectedDate);
   els.list.innerHTML = "";
   els.empty.classList.toggle("hidden", visible.length > 0);
 
   for (const event of visible) {
-    els.list.appendChild(renderCard(event));
+    els.list.appendChild(renderRow(event));
   }
+
+  renderCalendar();
 }
 
-function renderCard(event: CampusEvent): HTMLElement {
-  const card = document.createElement("article");
-  card.className = "event-card";
+function renderRow(event: CampusEvent): HTMLElement {
+  const row = document.createElement("article");
+  row.className = "event-row";
 
+  const d = new Date(event.eventStart);
+  const validDate = !isNaN(d.getTime());
+  const month = validDate ? MONTH_SHORT[d.getMonth()] : "TBA";
+  const day = validDate ? String(d.getDate()).padStart(2, "0") : "--";
+  const timeStr = validDate
+    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+    : "";
+  const isPurple = event.category === "Academic" || event.category === "Career";
+  const accentClass = isPurple ? "accent-purple" : "accent-gold";
   const deadlineUrgent = isUrgent(event.rsvpDeadline);
 
-  card.innerHTML = `
-    <div class="event-card-top">
-      <span class="badge badge-${slug(event.category)}">${escapeHtml(event.category)}</span>
-      <span class="countdown">${escapeHtml(countdown(event.eventStart))}</span>
+  row.innerHTML = `
+    <div class="event-date-box ${accentClass}">
+      <span class="event-date-dot" aria-hidden="true"></span>
+      <span class="event-date-month">${month}</span>
+      <span class="event-date-day">${day}</span>
     </div>
-    <h3>${escapeHtml(event.title)}</h3>
-    <p class="event-meta">${escapeHtml(formatDateTime(event.eventStart))} &middot; ${escapeHtml(event.location)}</p>
-    <p class="event-description">${escapeHtml(event.description)}</p>
-    ${event.rsvpDeadline ? `
-      <p class="rsvp-deadline ${deadlineUrgent ? "urgent" : ""}">
-        RSVP by ${escapeHtml(formatDateTime(event.rsvpDeadline))} (${escapeHtml(countdown(event.rsvpDeadline))})
-      </p>` : ""}
-    <p class="event-organizer">Hosted by ${escapeHtml(event.organizer || "Laurier")}</p>
+    <div class="event-main">
+      <h3 class="event-title">${escapeHtml(event.title)}</h3>
+      <p class="event-meta">${escapeHtml(event.location)}${timeStr ? ` · ${timeStr}` : ""} · ${escapeHtml(event.category)}</p>
+      ${event.description ? `<p class="event-desc">${escapeHtml(event.description)}</p>` : ""}
+      ${event.rsvpDeadline ? `
+        <p class="rsvp-deadline ${deadlineUrgent ? "urgent" : ""}">
+          RSVP by ${escapeHtml(formatDateTime(event.rsvpDeadline))} (${escapeHtml(countdown(event.rsvpDeadline))})
+        </p>` : ""}
+    </div>
     <div class="event-actions"></div>
   `;
 
-  const actions = card.querySelector(".event-actions") as HTMLDivElement;
+  const actions = row.querySelector(".event-actions") as HTMLDivElement;
 
-  const trackBtn = document.createElement("button");
-  trackBtn.className = "track-btn" + (event.trackedByMe ? " tracked" : "");
-  trackBtn.type = "button";
-  trackBtn.textContent = event.trackedByMe ? "\u2605 Tracking" : "\u2606 Track";
-  trackBtn.addEventListener("click", () => onToggleTrack(event));
-  actions.appendChild(trackBtn);
+  const rsvpBtn = document.createElement("button");
+  rsvpBtn.className = "rsvp-btn" + (event.trackedByMe ? " tracked" : "");
+  rsvpBtn.type = "button";
+  rsvpBtn.innerHTML = event.trackedByMe
+    ? `<span class="rsvp-dot" aria-hidden="true"></span>Going`
+    : "RSVP";
+  rsvpBtn.addEventListener("click", () => onToggleTrack(event));
+  actions.appendChild(rsvpBtn);
 
   if (state.organizerMode) {
     const deleteBtn = document.createElement("button");
@@ -146,7 +270,57 @@ function renderCard(event: CampusEvent): HTMLElement {
     actions.appendChild(deleteBtn);
   }
 
-  return card;
+  return row;
+}
+
+function renderCalendar(): void {
+  els.calMonth.textContent = `${MONTH_NAMES[state.calMonth]} ${state.calYear}`;
+  els.calGrid.innerHTML = "";
+
+  const firstDay = new Date(state.calYear, state.calMonth, 1);
+  const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+  const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+
+  const eventsByDate = new Map<string, CampusEvent>();
+  for (const ev of state.events) {
+    const key = toDateKey(ev.eventStart);
+    if (key && !eventsByDate.has(key)) eventsByDate.set(key, ev);
+  }
+
+  for (let i = 0; i < startOffset; i++) {
+    const spacer = document.createElement("span");
+    spacer.className = "cal-day empty";
+    els.calGrid.appendChild(spacer);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const ev = eventsByDate.get(key);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cal-day";
+    if (ev) btn.classList.add("has-event");
+    if (state.selectedDate === key) btn.classList.add("selected");
+    btn.textContent = String(day);
+
+    if (ev) {
+      const dot = document.createElement("span");
+      dot.className = "cal-dot" + (ev.category === "Academic" || ev.category === "Career" ? " purple" : "");
+      btn.appendChild(dot);
+    }
+
+    btn.addEventListener("click", () => {
+      state.selectedDate = state.selectedDate === key ? null : key;
+      render();
+    });
+    els.calGrid.appendChild(btn);
+  }
+}
+
+function toDateKey(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 async function onToggleTrack(event: CampusEvent): Promise<void> {
@@ -198,10 +372,6 @@ async function onCreateEvent(e: Event): Promise<void> {
 function setStatus(message: string): void {
   els.status.textContent = message;
   els.status.classList.toggle("hidden", message.length === 0);
-}
-
-function slug(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
 function escapeHtml(s: string): string {
