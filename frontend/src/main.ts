@@ -149,8 +149,13 @@ function init(): void {
   });
 
   document.addEventListener("keydown", (e) => {
+    const target = e.target as HTMLElement | null;
+    const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     if (e.key === "Escape" && !els.addPanel.classList.contains("hidden")) {
       els.addPanel.classList.add("hidden");
+    } else if (e.key === "/" && !typing) {
+      e.preventDefault();
+      els.search.focus();
     }
   });
 
