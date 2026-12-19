@@ -1,26 +1,26 @@
 # Laurier Loop
 
-A full-stack campus events and RSVP tracker built for Wilfrid Laurier University students. Surfaces club events, deadlines, and campus happenings in one clean place instead of scattered emails — with no account required.
+I built this because keeping up with campus events at Laurier usually means digging through scattered club emails and Instagram posts. Laurier Loop puts everything in one place so you can see what's coming up, check RSVP deadlines, and keep track of the stuff you actually want to go to without making an account.
 
 ![Laurier Loop preview](assets/preview.jpg)
 
-## Features
+## What it does
 
-- **Minimal Dark Events Feed**: Hairline-bordered event rows with month/day badges, subtle Laurier purple and gold category dots, inline category tabs, and live search.
-- **Interactive Monthly Calendar & Stats**: Right sidebar tracks total events and your RSVPs, highlights event dates on the calendar, and lets you click any day to filter.
-- **No-Account RSVP Tracking**: Save events to **My RSVPs** (`• Going`) persisted per browser with no login needed.
-- **RSVP Countdowns**: Highlights upcoming deadlines and flags urgent ones within 48 hours.
-- **Organizer Mode**: Add or delete events through the same REST API the UI uses.
-- **Ask About Events (RAG Chat)**: Embedded events are stored in SQLite via Voyage AI vectors; questions are matched by cosine similarity and grounded with Claude so answers stay tied to real campus events. Matched events appear as clickable chips that jump straight to them in the list.
+- **Browse & search events** — filter by category tabs or search by title, location, or club.
+- **Calendar & quick stats** — see how many events are up and how many you've RSVP'd to, plus click dates on the calendar to filter down to that day.
+- **No-login RSVPs** — hit RSVP to save events to **My RSVPs** right in your browser.
+- **Deadline countdowns** — shows how long you have left to RSVP and flags anything within 48 hours.
+- **Organizer mode** — add or delete events through the same REST API the rest of the app uses.
+- **Ask about events** — a small RAG chat widget where you can ask stuff like *"any free food events this week?"* Event text gets embedded with Voyage AI and saved in SQLite, your question gets matched with cosine similarity, and Claude answers using the real events instead of making things up.
 
-## Tech Stack
+## Stack
 
-- **Backend**: Java (built-in `HttpServer`, zero framework) + SQLite via JDBC
-- **Frontend**: TypeScript (compiled straight to browser JS, no bundler), HTML, CSS
-- **AI Chat**: Voyage AI embeddings + Claude API (RAG pipeline)
-- **Hosting**: Docker + Render
+- **Backend:** Java (built-in `HttpServer`, no framework) + SQLite
+- **Frontend:** TypeScript compiled straight to browser JS, HTML, CSS
+- **Chat:** Voyage AI embeddings + Claude API
+- **Hosting:** Docker + Render
 
-## Running Locally
+## Running it locally
 
 1. Clone the repo:
    ```bash
@@ -37,6 +37,6 @@ A full-stack campus events and RSVP tracker built for Wilfrid Laurier University
    javac -cp libs/sqlite-jdbc-3.53.4.0.jar -d out $(find src -name "*.java")
    java -cp "out:libs/sqlite-jdbc-3.53.4.0.jar" com.laurier.events.Main
    ```
-4. Open `http://localhost:8080` — sample Laurier events seed automatically on first run.
+4. Open `http://localhost:8080`. It seeds sample Laurier events automatically on the first run.
 
-> Without Voyage AI / Claude keys set locally, everything except the chat widget works normally and the widget falls back to a friendly "not configured" message.
+If you don't have Voyage AI or Claude keys set up locally, everything else still works — the chat widget just lets you know it isn't configured.
