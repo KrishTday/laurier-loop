@@ -234,7 +234,6 @@ function renderRow(event: CampusEvent): HTMLElement {
 
   row.innerHTML = `
     <div class="event-date-box ${accentClass}">
-      <span class="event-date-dot" aria-hidden="true"></span>
       <span class="event-date-month">${month}</span>
       <span class="event-date-day">${day}</span>
     </div>
@@ -255,9 +254,7 @@ function renderRow(event: CampusEvent): HTMLElement {
   const rsvpBtn = document.createElement("button");
   rsvpBtn.className = "rsvp-btn" + (event.trackedByMe ? " tracked" : "");
   rsvpBtn.type = "button";
-  rsvpBtn.innerHTML = event.trackedByMe
-    ? `<span class="rsvp-dot" aria-hidden="true"></span>Going`
-    : "RSVP";
+  rsvpBtn.textContent = event.trackedByMe ? "Going" : "RSVP";
   rsvpBtn.addEventListener("click", () => onToggleTrack(event));
   actions.appendChild(rsvpBtn);
 
